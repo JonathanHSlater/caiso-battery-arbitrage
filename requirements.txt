@@ -1,0 +1,7 @@
+gridstatus==0.36.0
+pandas==2.3.3
+numpy==2.4.6
+matplotlib==3.10.9
+pulp==3.3.2
+streamlit==1.58.0
+plotly==6.8.0
