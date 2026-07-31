@@ -108,7 +108,7 @@ Requires Python 3.12.
 
 First, install all requirements.
 
-````pip install -r requirements.txt```
+```pip install -r requirements.txt```
 
 Then, simply run the streamlit.
 
