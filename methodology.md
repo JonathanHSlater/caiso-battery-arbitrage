@@ -132,7 +132,7 @@ To ensure a fair comparison, the model simulates the SOC at the end of the year 
 
 Given this setup, the revenue of the optimizer is $3,285,794.11 vs $2,300,633.56: a savings of 42.82% or $985,160.55.
 
-![The revenue comparison of the benchmark vs optimizer over 2025 which shows the revenue of the optimizer increase at a greater slope than the benchmark](data/cost_comparison_annual.png)
+![The revenue comparison of the benchmark vs optimizer over 2025 which shows the revenue of the optimizer increase at a greater slope than the benchmark](data/revenue_comparison_annual.png)
 
 An interesting situation is shown with weighted average spread of the charge and discharge prices of the two strategies.
 
