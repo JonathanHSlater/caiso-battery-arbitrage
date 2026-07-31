@@ -25,7 +25,7 @@ The benchmark and optimizer are easily accessible through a dashboard made with 
 | `src/benchmark.py` | A naive rule-based dispatch strategy used as the point of comparison for the optimizer. |
 | `src/metrics.py` | Shared calculations used by both strategies (total cost and weighted average charge/discharge price).|
 | `src/compare.py` | Computes head-to-head comparison metrics: savings, savings percentage, and price spreads. |
-| `src/visualize.py` | Generates static matplotlib charts (annual prices, single-day prices, duck curve, dispatch comparison, revnue comparison). |
+| `src/visualize.py` | Generates static matplotlib charts (annual prices, single-day prices, duck curve, dispatch comparison, revenue comparison). |
 | `src/dashboard.py` | The interactive Streamlit app (battery config sliders, live metrics, and charts). |
 | `src/dashboard_helpers.py` | Builds the Plotly figures used in the dashboard. |
 | `data/` | Cached CSVs (LMP prices, load, fuel mix) and saved chart images. Populated automatically on first run. |
