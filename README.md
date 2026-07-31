@@ -8,12 +8,12 @@ For a more detailed explanation on this project, see `methodology.md`.
 
 ## Dashboard
 
+### [View the live dashboard](https://your-app-url.streamlit.app)
+
 The benchmark and optimizer are easily accessible through a dashboard made with streamlit. It allows you to create a custom battery configuration and view figures of interest to the SP15 market and battery performance.
 
 ![](data/dashboard_view_1.png)
 ![](data/dashboard_view_2.png)
-
-dashboardlinkhere (add once uploaded)
 
 ## File Overview
 
