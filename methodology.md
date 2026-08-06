@@ -30,28 +30,36 @@ The SP15 Hub in CAISO experiences an interesting phenomenon called the Duck Curv
 
 Based off of Wang & Zhang (1), a basic LP problem was designed to minimize the cost of energy arbitrage on the market.
 
+**The LP Objective**
+
 $$
-\min \quad \sum_{t=1}^{T} \left[ p_t \left( \frac{1}{\eta} c_t - \eta \, d_t \right) + \delta \, (c_t + d_t) \right] \tag{LP}
+\min \quad \sum_{t=1}^{T} \left[ p_t \left( \frac{1}{\eta} c_t - \eta \, d_t \right) + \delta \, (c_t + d_t) \right]
+$$
+
+**Subject to:**
+
+$$
+\min \quad \sum_{t=1}^{T} \left[ p_t \left( \frac{1}{\eta} c_t - \eta \, d_t \right) + \delta \, (c_t + d_t) \right]
 $$
 
 $$
-\text{subject to} \quad SOC_{t+1} = SOC_t + c_t - d_t, \quad \forall t \in \mathcal{T} \tag{1}
+\text{subject to} \quad SOC_{t+1} = SOC_t + c_t - d_t, \quad \forall t \in \mathcal{T} \qquad (1)
 $$
 
 $$
-SOC_0 = SOC_T = SOC_{\text{init}} \tag{2}
+SOC_0 = SOC_T = SOC_{\text{init}} \qquad (2)
 $$
 
 $$
-SOC_{\min} \le SOC_t \le SOC_{\max}, \quad \forall t \in \mathcal{T} \tag{3}
+SOC_{\min} \le SOC_t \le SOC_{\max}, \quad \forall t \in \mathcal{T} \qquad (3)
 $$
 
 $$
-0 \le c_t \le C_{\max}, \quad \forall t \in \mathcal{T} \tag{4}
+0 \le c_t \le C_{\max}, \quad \forall t \in \mathcal{T} \qquad (4)
 $$
 
 $$
-0 \le d_t \le D_{\max}, \quad \forall t \in \mathcal{T} \tag{5}
+0 \le d_t \le D_{\max}, \quad \forall t \in \mathcal{T} \qquad (5)
 $$
 
 $$
@@ -164,19 +172,21 @@ To prevent constant reloading of data, system load, fuel mix, and LMP are cached
 
 The model makes a variety of assumptions (most of which have been named) and also has a few issues with it.
 
-First off, the project does not consider how the presence of the battery on the market could affect prices. This could matter, especially when using large-scale batteries.
+1. The project does not consider how the presence of the battery on the market could affect prices. This could matter, especially when using large-scale batteries.
 
-Secondly, the LP has perfect foresight into the future as it is given all 2025 data. A real-life operator does not have a perfect forecast of the year.
+2. The LP has perfect foresight into the future, as it is given all 2025 data at once. A real-life operator does not have a perfect forecast of the year.
 
-Third, the revenue does not include any revenue from ancillary services or any other alternative revenue streams which could raise the revenue of the battery.
+3. The revenue does not include any revenue from ancillary services or any other alternative revenue streams which could raise the revenue of the battery.
 
-Fourth, the battery only considers 2025 data. As more solar panels and BESS are built, these prices may change.
+4. The battery only considers 2025 data. As more solar panels and BESS are built, these prices may change.
 
-Fifth, there are no limits on cycles. With the current configuration, the benchmark has an average of 1 daily cycle and the optimizer has an average of 1.22 daily cycles. Some operators may wish to operate their batteries with a different amount of daily cycles.
+5. There are no limits on cycles. With the current configuration, the benchmark averages 1 daily cycle and the optimizer averages 1.22 daily cycles. Some operators may wish to operate their batteries with a different number of daily cycles.
 
-Sixth, in certain battery configurations the battery may charge and discharge at the same time. In the real world this is physically impossible, and it only happens in extreme cases with the model (like with unrealistic battery configurations or incredibly low prices--though 2025 does not have any of these). You will be warned if your battery charges and discharges simultaneously.
+6. In certain battery configurations, the battery may charge and discharge at the same time. In the real world this is physically impossible, and it only happens in extreme cases with the model, like with unrealistic battery configurations or incredibly low prices—though 2025 does not have any of these. You will be warned if your battery charges and discharges simultaneously.
 
-## Citations
+## Citations and Dependencies
+
+### Citations
 
 1. **Wang, H. & Zhang, B.** (2020). *Energy Storage Arbitrage in Real-Time Markets via Reinforcement Learning*. arXiv:1711.03127.
    Source for the LP objective structure, energy balance constraint, and box constraints (Eq. 1–4 in their AMP formulation).
@@ -204,3 +214,17 @@ Sixth, in certain battery configurations the battery may charge and discharge at
 
 9. **Modo Energy.** *ME BESS CAISO Index*, 2025 monthly IFM Energy revenue data. modoenergy.com/research.
    Source for the $27.78/kW-year real-world CAISO BESS day-ahead (IFM) arbitrage revenue figure used in the Results comparison.
+
+### Dependencies
+
+Specific versions can be found in and easily installed with `requirements.txt`
+
+    gridstatus to pull CAISO data.
+
+    Pandas and Numpy for organizing data.
+
+    Matplotlib and Plotly for graphing data.
+
+    PuLP for the Linear Program.
+
+    Streamlit for the dashboard.

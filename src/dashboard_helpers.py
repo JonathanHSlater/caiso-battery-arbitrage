@@ -11,7 +11,7 @@ def build_cost_comparison_fig(optimizer_results, benchmark_results, prices_df):
     fig.add_hline(y=0, line=dict(color='red', width=0.8, dash='dash'))
     fig.add_trace(go.Scatter(x=prices_df['Interval Start'], y=optimizer_running_cost*(-1.0), mode='lines', name='Optimizer', line=dict(color='steelblue')))
     fig.add_trace(go.Scatter(x=prices_df['Interval Start'], y=benchmark_running_cost*(-1.0), mode='lines', name='Benchmark', line=dict(color='darkorange'), fill='tonexty', fillcolor='rgba(122,255,110,0.3)'))
-    fig.update_layout(title='Benchmark vs Optimizer Costs 2025', title_x=0.5, legend=dict(x=0.01, y=0.99), template='plotly_white')
+    fig.update_layout(title='Benchmark vs Optimizer Revenue 2025', title_x=0.5, legend=dict(x=0.01, y=0.99), template='plotly_white', height = 600)
     fig.update_xaxes(title_text='Date', showgrid=True, gridwidth=.5, gridcolor='rgba(128,128,128,0.3)', dtick="M1", tickformat="%b %Y")
     fig.update_yaxes(title_text='Revenue ($)', showgrid=True, gridwidth=.5, gridcolor='rgba(128,128,128,0.3)', dtick=1000000)
 

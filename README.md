@@ -1,19 +1,104 @@
+<div align="center">
+
+# Battery Arbitrage on the Duck Curve
+
+*A CAISO SP15 battery arbitrage model that captures midday production spikes for end of day energy demands.*
+
+[![Open Dashboard](https://img.shields.io/badge/Dashboard-Live%20Demo-brightgreen?style=for-the-badge)](https://jonathan-slater-caiso-battery-arbitrage.streamlit.app/)
+[![Methodology](https://img.shields.io/badge/Methodology-Technical%20Writeup-blue?style=for-the-badge)](methodology.md) 
+[![How to Use](https://img.shields.io/badge/Dashboard-How%20to%20Use-orange?style=for-the-badge)](#how-to-use)
+
+</div>
+
 ## Introduction
 
-This is a battery energy arbitrage simulator for the SP15 Hub in the CAISO market. Using an arbitrage linear program and 2025 locational marginal pricing (LMP) data, the application calculates the revenue (or cost) of a given battery. The project also includes a very basic benchmark battery that charges and discharges on a locked schedule. The project is easily accessible through the streamlit dashboard linked below.
+This project models a battery energy storage system's (BESS) energy arbitrage in the CAISO SP15 Hub region. That region contains a large amount of solar panels which leads to a large amount of energy production midday. Energy arbitrage allows batteries to economically purchase that energy midday when there is a lot of production but low demand and sell that energy when the sun is down, demand is high, and there is no solar production.
 
-I created this project to begin immersing myself into the world of electrical engineering and power systems. I am (as of July 2026) an incoming high school senior looking to study power systems in college. Seeing as this is my first foray into electrical engineering, this is a very stripped down and simplified project. Later in this document I will list some of the simple limitations of this project.
+The project has two main components: a benchmark arbitrage battery that buys and sells energy at fixed times throughout the day and a optimized arbitrage battery that strategically buys and sells energy. It then compares the performance of those two strategies over 2025.
 
-For a more detailed explanation on this project, see `methodology.md`.
+## How to Use
 
-## Dashboard
+To access the dashboard, click the [`Dashboard - Live Demo` button above](https://jonathan-slater-caiso-battery-arbitrage.streamlit.app/). Alternatively, you can also run it locally following the instructions in [Running It Locally](#running-it-locally).
 
-### [View the live dashboard](https://jonathan-slater-caiso-battery-arbitrage.streamlit.app/)
+The dashboard has three major sections: the price metrics of the battery, the battery settings, and the daily activity of the battery.
 
-The benchmark and optimizer are easily accessible through a dashboard made with streamlit. It allows you to create a custom battery configuration and view figures of interest to the SP15 market and battery performance.
+### Metrics & Revenue Comparison
 
-![](data/dashboard_view_1.png)
-![](data/dashboard_view_2.png)
+On the left side you can view the total revenue (or cost) of each arbitrage strategy. Hover over the (?) boxes on each title to learn more about a metric, or check [methodology.md](methodology.md) for the full picture. On the right, you can see how the two strategies compare over the year.
+
+<p align="center">
+  <img src="data/metrics_and_revenue_figure.png" alt="The metrics of the default battery and revenue comparison of the benchmark and optimizer strategies">
+</p>
+
+### Battery Settings
+
+If you cannot see this menu, click the two arrows at the top left of the page.
+
+The menu gives you a basic battery capacity slider and a list of additional settings under Advanced Parameters. The default capacity is based off of the Alamitos Energy Storage facility in Long Beach, California, but you can change it yourself. After adjusting a slider, click **Calculate** to see your new results.
+
+#### ⚡ TRY IT — Compare 300 MWh vs 3,000 MWh
+
+**Revenue scales tenfold.** One major constraint of this project is that it does not consider how the battery would impact the prices of the market. So, when you make a bigger battery, it simply just buys more energy. In the real world a bigger battery would have to change its strategy because it would significantly impact the market by buying and selling. Average charge and discharge prices stay the same, for the same reason.
+
+#### ⚡ TRY IT — Raise degradation cost to its max ($15/MWh)
+
+When the degradation cost is greater, charging and discharging becomes much more expensive, which forces the optimizer to be pickier with its trades. **The optimizer's average charge price goes negative.** Energy production midday in the CAISO region is so intense that producers actually pay people to take their energy, and the battery has to be picky with what it buys. **The benchmark's revenue drops over summer.** The midday prices it purchases at, while still the lowest of the day, are much higher than earlier in the year — so buying is no longer worth it.
+
+<p align="center">
+  <img src="data/battery_parameters_menu.png" alt="Battery parameters menu" width="250">
+</p>
+
+### Daily Activity Charts
+
+At the bottom, you're given four charts and a date selection tool.
+
+<p align="center">
+  <img src="data/dashboard_view_2.png" alt="A view of the four figures at the bottom of the dashboard">
+</p>
+
+**Top left** shows the energy load of the SP15 region — most midday energy is provided by solar (the filled-in yellow part of the graph).<br>
+**Bottom left** shows prices on that same day; the high solar load midday correlates with a large price dip, which can go negative.<br>
+**Top right** shows how much of the battery is charged at a given time, with the red bounds marking the min and max state of charge.<br>
+**Bottom right** maps battery activity onto that day's prices.
+
+#### ⚡ TRY IT — March 15 vs August 22
+
+**March 15** is a prime example of the duck curve. Prices are high in the morning, decrease radically during the day (even going negative), and rise again in the evening. **August 22** looks different — prices stay above zero and roughly flat all day, except for a noticeable spike in the evening caused by the end of solar production meeting hot summer demand. This day shows the optimizer's advantage clearly: it sells its stored energy when demand is high enough, rather than being forced to follow the benchmark's fixed schedule.
+
+## Running It Locally
+
+Requires Python 3.12.
+
+**1. Clone the repo**
+
+```bash
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+```
+
+**2. (Recommended) Create a virtual environment**
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+*PowerShell: `venv\Scripts\Activate.ps1`. macOS/Linux: `source venv/bin/activate`.)*
+
+**3. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**4. Run the dashboard**
+
+```bash
+streamlit run src\dashboard.py
+```
+
+**First run note:** You may need to load in data from the year if not already cached in data/. This may take a few moments.
+
+Alternatively, skip local setup entirely and use the [public dashboard](https://jonathan-slater-caiso-battery-arbitrage.streamlit.app/).
 
 ## File Overview
 
@@ -29,145 +114,3 @@ The benchmark and optimizer are easily accessible through a dashboard made with 
 | `src/dashboard.py` | The interactive Streamlit app (battery config sliders, live metrics, and charts). |
 | `src/dashboard_helpers.py` | Builds the Plotly figures used in the dashboard. |
 | `data/` | Cached CSVs (LMP prices, load, fuel mix) and saved chart images. Populated automatically on first run. |
-
-## How It Works
-
-At its core, the project is based on a linear program from Wang & Zhang (2020) with some modifications (see methodology.md). This linear program is referred to as the 'optimizer' throughout the project.
-
-$$
-\min \quad \sum_{t=1}^{T} \left[ p_t \left( \frac{1}{\eta} c_t - \eta \, d_t \right) + \delta \, (c_t + d_t) \right] \tag{LP}
-$$
-
-$$
-\text{subject to} \quad SOC_{t+1} = SOC_t + c_t - d_t, \quad \forall t \in \mathcal{T} \tag{1}
-$$
-
-$$
-SOC_0 = SOC_T = SOC_{\text{init}} \tag{2}
-$$
-
-$$
-SOC_{\min} \le SOC_t \le SOC_{\max}, \quad \forall t \in \mathcal{T} \tag{3}
-$$
-
-$$
-0 \le c_t \le C_{\max}, \quad \forall t \in \mathcal{T} \tag{4}
-$$
-
-$$
-0 \le d_t \le D_{\max}, \quad \forall t \in \mathcal{T} \tag{5}
-$$
-
-$$
-\text{variables:} \quad c_t, \, d_t, \, SOC_t, \quad \forall t \in \mathcal{T}
-$$
-
-The above attempts to charge the battery when prices are low and discharge when prices are high.
-
-For modeling purposes, the optimizer is constrained to beginning and ending the year at a certain SOC percentage (50% for the default, though this is customizable).
-
-The project also includes a basic benchmark to compare the two prices. The benchmark charges during the hours 8 AM to 5 PM and discharges during the hours 9 PM to 7 AM (the next day).
-
-## Results
-
-The default battery for the program is as follows (a detailed explanation of this setup can be found in `methodology.md`):
-
-    Capacity: 400 MWh
-
-    Max power: 100 MW
-
-    Roundtrip efficiency: 94%
-
-    SOC min: 20%
-
-    SOC max: 80%
-
-    SOC initial: 50%
-
-    Degradation cost: $2.00/MWh
-
-The results for this setup are as follows:
-
-    Optimizer Total Revenue: $3,285,794.11
-
-    Benchmark Total Revenue: $2,300,633.56
-
-    Savings: $985,160.55 (42.82%)
-
-    Optimizer Weighted Avg. Charge Price: $14.50/MWh
-    
-    Benchmark Weighted Avg. Charge Price: $12.87/MWh
-
-    Optimizer Weighted Avg. Discharge Price: $51.20/MWh
-
-    Benchmark Weighted Avg. Discharge Price: $44.91/MWh
-
-## How To Run
-
-Requires Python 3.12.
-
-First, install all requirements.
-
-```pip install -r requirements.txt```
-
-Then, simply run the streamlit.
-
-```streamlit run src/dashboard.py```
-
-Alternatively, you can also use the public streamlit dashboard linked above.
-
-## Limitations and Assumptions
-
-The project has some important limitations when it comes to the real world accuracy of these numbers.
-
-1. The project does not consider how buying or selling large amounts of energy will affect the LMP at any given moment.
-2. The LP has perfect foresight into the LMP across the year and at any given moment.
-3. The project does not consider any revenue from ancillary services.
-4. The prices exclusively come from 2025, meaning that as the energy landscape changes, the prices will become less realistic.
-5. There are no limits on cycles.
-6. The battery settings are loosely based off of AES Alamitos Energy Storage in Long Beach, CA, but information on their battery settings beyond max power and capacity are not available online, so assumptions have been made (see `methodology.md` for a further explanation).
-7. It is assumed that $\sqrt{\eta_{\text{RT}}} = \eta_c = \eta_d$ (charge efficiency = discharge efficiency = the square root of round-trip efficiency).
-8. Battery degradation cost is modeled as flat and linear.
-
-
-## Citations and Dependencies
-
-### Citations
-
-1. **Wang, H. & Zhang, B.** (2020). *Energy Storage Arbitrage in Real-Time Markets via Reinforcement Learning*. arXiv:1711.03127.
-   Source for the LP objective structure, energy balance constraint, and box constraints (Eq. 1–4 in their AMP formulation).
-
-2. **Xu, B., Zhao, J., Zheng, T., Litvinov, E., & Kirschen, D. S.** (2017). *Factoring the Cycle Aging Cost of Batteries Participating in Electricity Markets*. arXiv:1707.04567.
-   Source for the $2/MWh degradation cost figure (cited within their literature review from the Sandia Electricity Storage Handbook and Zakeri et al.).
-
-3. **Telaretti, E., Ippolito, M., & Dusonchet, L.** (2016). *A Simple Operating Strategy of Small-Scale Battery Energy Storages for Energy Arbitrage under Dynamic Pricing Tariffs*. Energies, 9(1), 12.
-   Source for the SOC boundary condition (battery returns to its initial SOC each cycle), though this paper uses this constraint for separate reasons than this LP.
-
-4. **Grimaldi, A., Minuto, F. D., Brouwer, J., & Lanzini, A.** (2024). *Profitability of energy arbitrage net profit for grid-scale battery energy storage considering dynamic efficiency and degradation using a linear, mixed-integer linear, and mixed-integer non-linear optimization approach*. Journal of Energy Storage, 95, 112380.
-   Reference for 50% initial SOC convention.
-
-5. **HOMER Energy.** *Battery Roundtrip Efficiency*. HOMER Pro 3.16 Documentation.
-   Source for the symmetric efficiency-split convention: charge efficiency = discharge efficiency = √(round-trip efficiency).
-
-6. **Xu, J., Li, H., Hua, S., & Wang, H.** (2025). *Experimental investigation of grid storage modes effect on aging of LiFePO4 battery modules*. Frontiers in Energy Research, 13, 1528691.
-   Source for the 20%–80% SOC operating buffer.
-
-7. **Colthorpe, A.** (2021, January 27). *AES switches on 400MWh California battery project alongside 'modernised' natural gas plant*. Energy-Storage.News.
-   Source for the AES Alamitos facility specs (100 MW / 400 MWh in the SP15 zone).
-
-8. **Tesla.** *Megapack 2 Datasheet* (Rev. 1.0, August 2021).
-   Source for the 94% round-trip efficiency figure. Cited as a comparable number.
-
-### Dependencies
-
-Specific versions can be found in and easily installed with `requirements.txt`
-
-    gridstatus to pull CAISO data.
-
-    Pandas and Numpy for organizing data.
-
-    Matplotlib and Plotly for graphing data.
-
-    PuLP for the Linear Program.
-
-    Streamlit for the dashboard.

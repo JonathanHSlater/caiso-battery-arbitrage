@@ -10,9 +10,6 @@ import warnings
 from battery import BatteryConfig
 import dashboard_helpers
 
-
-battery = battery.BatteryConfig()
-
 @st.cache_data
 def get_prices():
     prices_df = data_loader.load_sp15_prices()
@@ -50,19 +47,24 @@ if "battery" not in st.session_state:
     st.session_state["optimizer_results"], st.session_state["optimizer_warnings"] = get_optimizer_results(prices, default_battery)
     st.session_state["benchmark_results"] = get_benchmark_results(prices, default_battery)
 
-st.set_page_config(page_title="Battery Optimizer", layout="wide")
+st.set_page_config(page_title="Battery Arbitrage Model", layout="wide")
 
-st.title('Battery Optimizer for the CAISO SP15 Market')
+st.title('Battery Arbitrage Model for California Grid')
+
+st.subheader('A BESS arbitrage model for CAISO SP15 Hub market using 2025 historical prices and Linear Programming created by Jonathan Slater.')
+
+st.link_button("View Source and Explanationon GitHub", "https://github.com/JonathanHSlater/caiso-battery-arbitrage/")
 
 with st.sidebar:
     st.subheader('Battery Parameters')
     input_battery_capacity = st.slider("Battery Capacity (MWh)", min_value=50.0, max_value=3000.0, value=st.session_state["battery"].capacity_mwh, step=10.0)
-    input_max_power = st.slider("Max Power (MW)", min_value=20.0, max_value=1000.0, value=st.session_state["battery"].max_power_mw, step=10.0)
-    input_roundtrip_efficiency = st.slider("Roundtrip Efficiency (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].roundtrip_efficiency*100, step=1.0)
-    input_min_soc = st.slider("Minimum State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_min_pct*100, step=1.0)
-    input_initial_soc = st.slider("Initial State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_initial_pct*100, step=1.0)
-    input_max_soc = st.slider("Maximum State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_max_pct*100, step=1.0)
-    input_degradation_cost = st.slider("Degradation Cost ($/MWh)", min_value=0.5, max_value=15.0, value=st.session_state["battery"].degradation_cost_per_mwh, step=0.1)
+    input_max_power = input_battery_capacity / 4 # assumes 4 hour operation
+    with st.expander("Advanced Parameters", expanded=False):
+        input_roundtrip_efficiency = st.slider("Roundtrip Efficiency (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].roundtrip_efficiency*100, step=1.0)
+        input_min_soc = st.slider("Minimum State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_min_pct*100, step=1.0)
+        input_initial_soc = st.slider("Initial State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_initial_pct*100, step=1.0)
+        input_max_soc = st.slider("Maximum State of Charge (%)", min_value=1.0, max_value=99.0, value=st.session_state["battery"].soc_max_pct*100, step=1.0)
+        input_degradation_cost = st.slider("Degradation Cost ($/MWh)", min_value=0.5, max_value=15.0, value=st.session_state["battery"].degradation_cost_per_mwh, step=0.1)
 
     if st.button("Calculate"):
         if not (input_min_soc <= input_initial_soc <= input_max_soc):
@@ -81,25 +83,50 @@ col_metrics, col_chart = st.columns([1, 3])
 with col_metrics:
     with st.container(border=True):
         if metrics.total_cost(st.session_state['optimizer_results']) > 0:
-            st.metric(label ="❌ Optimizer Total Cost", value = f"${metrics.total_cost(st.session_state['optimizer_results']):,.2f}")
+            st.metric(label ="❌ Optimizer Total Cost", value = f"${metrics.total_cost(st.session_state['optimizer_results']):,.2f}", help = "The optimizer uses Linear Programming (LP) to find the ideal charge and discharge hours.")
         else:
-            st.metric(label ="✅ Optimizer Total Revenue", value = f"${metrics.total_cost(st.session_state['optimizer_results'])*(-1):,.2f}")
+            st.metric(label ="✅ Optimizer Total Revenue", value = f"${metrics.total_cost(st.session_state['optimizer_results'])*(-1):,.2f}", help = "The optimizer uses Linear Programming (LP) to find the ideal charge and discharge hours.")
         if metrics.total_cost(st.session_state['benchmark_results']) > 0:
-            st.metric(label ="❌ Benchmark Total Cost", value = f"${metrics.total_cost(st.session_state['benchmark_results']):,.2f}")
+            st.metric(label ="❌ Benchmark Total Cost", value = f"${metrics.total_cost(st.session_state['benchmark_results']):,.2f}", help = "The benchmark uses a fixed hourly charge/discharge strategy.")
         else:
-            st.metric(label ="✅ Benchmark Total Revenue", value = f"${metrics.total_cost(st.session_state['benchmark_results'])*(-1):,.2f}")
-        st.metric(label ="Savings", value = f"${compare.savings(st.session_state['optimizer_results'], st.session_state['benchmark_results']):,.2f} ({compare.savings_percentage(st.session_state['optimizer_results'], st.session_state['benchmark_results']):.2f}%)")
+            st.metric(label ="✅ Benchmark Total Revenue", value = f"${metrics.total_cost(st.session_state['benchmark_results'])*(-1):,.2f}", help = "The benchmark uses a fixed hourly charge/discharge strategy.")
+        st.metric(label ="Savings", value = f"${compare.savings(st.session_state['optimizer_results'], st.session_state['benchmark_results']):,.2f} ({compare.savings_percentage(st.session_state['optimizer_results'], st.session_state['benchmark_results']):.2f}%)", help = "The optimizer's total revenue minus the benchmark's total revenue and the percentage savings of the optimizer compared to the benchmark.")
         spreads = compare.weighted_avg_price_spread(prices, st.session_state['optimizer_results'], st.session_state['benchmark_results'])
-        st.metric(label ="Optimizer Charge Price", value = f"${spreads['optimizer_charge_price']:,.2f}/MWh")
-        st.metric(label ="Benchmark Charge Price", value = f"${spreads['benchmark_charge_price']:,.2f}/MWh")
-        st.metric(label ="Optimizer Discharge Price", value = f"${spreads['optimizer_discharge_price']:,.2f}/MWh")
-        st.metric(label ="Benchmark Discharge Price", value = f"${spreads['benchmark_discharge_price']:,.2f}/MWh")
+        price_labels = {
+            'optimizer_charge_price': "Optimizer never charged",
+            'optimizer_discharge_price': "Optimizer never discharged",
+            'benchmark_charge_price': "Benchmark never charged",
+            'benchmark_discharge_price': "Benchmark never discharged",
+        }
+        price_warnings = [
+            label for key, label in price_labels.items() if spreads[key] is None
+        ]
+        if price_warnings:
+            st.warning(", ".join(price_warnings))
+        st.metric(
+            label="Average Optimizer Charge Price",
+            value="N/A" if spreads['optimizer_charge_price'] is None else f"${spreads['optimizer_charge_price']:,.2f}/MWh",
+            help="Weighted average price the optimizer charged at."
+        )
+        st.metric(
+            label="Average Benchmark Charge Price",
+            value="N/A" if spreads['benchmark_charge_price'] is None else f"${spreads['benchmark_charge_price']:,.2f}/MWh",
+            help="Weighted average price the benchmark charged at."
+        )
+        st.metric(
+            label="Average Optimizer Discharge Price",
+            value="N/A" if spreads['optimizer_discharge_price'] is None else f"${spreads['optimizer_discharge_price']:,.2f}/MWh",
+            help="Weighted average price the optimizer discharged at."
+        )
+        st.metric(
+            label="Average Benchmark Discharge Price",
+            value="N/A" if spreads['benchmark_discharge_price'] is None else f"${spreads['benchmark_discharge_price']:,.2f}/MWh",
+            help="Weighted average price the benchmark discharged at."
+        )
 
 with col_chart:
     cost_comparison_fig = dashboard_helpers.build_cost_comparison_fig(st.session_state['optimizer_results'], st.session_state['benchmark_results'], prices_df)
     st.plotly_chart(cost_comparison_fig)
-    annual_prices_fig = dashboard_helpers.build_annual_prices_fig(prices_df)
-    st.plotly_chart(annual_prices_fig)
 
 selected_date = st.date_input(
     "Select a date",
@@ -115,5 +142,5 @@ with col_duck_curve:
     st.plotly_chart(duck_curve_fig)
 
 with col_dispatch:
-    duck_curve_fig = dashboard_helpers.build_dispatch_comparison_fig(prices, st.session_state['optimizer_results'], st.session_state['benchmark_results'], prices_df, selected_date, st.session_state['battery'])
-    st.plotly_chart(duck_curve_fig)
+    dispatch_comparison_fig = dashboard_helpers.build_dispatch_comparison_fig(prices, st.session_state['optimizer_results'], st.session_state['benchmark_results'], prices_df, selected_date, st.session_state['battery'])
+    st.plotly_chart(dispatch_comparison_fig)
